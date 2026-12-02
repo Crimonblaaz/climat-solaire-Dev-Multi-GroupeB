@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'ecrans/rechauffement.dart';
 import 'ecrans/production_solaire.dart';
 import 'ecrans/rentabilite.dart';
 import 'ecrans/feux_foret.dart';
+import 'models/lieu_actuel.dart';
 
 void main() {
-  runApp(const MonApp());
+  runApp(ChangeNotifierProvider(create: (context) => LieuActuel(), child: const MonApp()));
 }
 
 class MonApp extends StatelessWidget {
