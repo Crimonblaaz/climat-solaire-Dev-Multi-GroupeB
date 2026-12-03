@@ -5,6 +5,7 @@ import 'ecrans/production_solaire.dart';
 import 'ecrans/rentabilite.dart';
 import 'ecrans/feux_foret.dart';
 import 'models/lieu_actuel.dart';
+import 'ecrans/recherche.dart';
 
 void main() {
   runApp(ChangeNotifierProvider(create: (context) => LieuActuel(), child: const MonApp()));
@@ -16,6 +17,7 @@ class MonApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const MaterialApp(
+      debugShowCheckedModeBanner: false, //supprime le bandeau debug qui cache la loupe de recherche
       title: 'Climat et énergie solaire',
       home: EcranPrincipal(),
     );
@@ -42,7 +44,20 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _ecrans[_index],
+      body: _ecrans[_index], appBar: AppBar(
+        title: Text(Provider.of<LieuActuel>(context).lieu.nom),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search), //logo loupe pour la recherche
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const EcranRecherche()), //on lance la page de recherche quand on clique sur la loupe
+              );
+            },
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar( //barre de navigation en bas
         selectedIndex: _index,
         onDestinationSelected: (int i) {
