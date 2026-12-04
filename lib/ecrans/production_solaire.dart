@@ -11,15 +11,13 @@ class EcranProductionSolaire extends StatefulWidget {
   const EcranProductionSolaire({super.key});
 
   @override
-  State<EcranProductionSolaire> createState() =>
-      _EcranProductionSolaireState();
+  State<EcranProductionSolaire> createState() => _EcranProductionSolaireState();
 }
 
-class _EcranProductionSolaireState
-    extends State<EcranProductionSolaire> {
-
-  final TextEditingController _surfaceController =
-      TextEditingController(text: '15');
+class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
+  final TextEditingController _surfaceController = TextEditingController(
+    text: '15',
+  );
 
   final NasaSolaireService _service = NasaSolaireService();
 
@@ -28,6 +26,8 @@ class _EcranProductionSolaireState
 
   double? _production;
   double? _puissance;
+  double? _ensoleillementAnnuel;
+
   Lieu? _lieuCalcule;
 
   Future<void> _calculer(Lieu lieu) async {
@@ -40,6 +40,7 @@ class _EcranProductionSolaireState
         _erreur = 'Veuillez saisir une surface valide.';
         _production = null;
         _puissance = null;
+        _ensoleillementAnnuel = null;
       });
       return;
     }
@@ -49,29 +50,29 @@ class _EcranProductionSolaireState
       _erreur = '';
       _production = null;
       _puissance = null;
+      _ensoleillementAnnuel = null;
       _lieuCalcule = lieu;
     });
 
     try {
-  final Ensoleillement donnees =
-      await _service.recupererEnsoleillement(lieu);
+      final Ensoleillement donnees = await _service.recupererEnsoleillement(
+        lieu,
+      );
 
-  // Vérifier que l'écran est toujours actif.
-  if (!mounted) return;
+      if (!mounted) return;
 
-  // Informer l'utilisateur si les données viennent du cache.
-  if (_service.depuisCache) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Données récupérées depuis le cache'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
+      if (donnees.moyenneAnnuelle < 0) {
+        throw Exception('Données solaires indisponibles.');
+      }
 
-  if (donnees.moyenneAnnuelle < 0) {
-    throw Exception('Données solaires indisponibles.');
-  }
+      if (_service.depuisCache) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Données récupérées depuis le cache'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
 
       final production = calculerProductionAnnuelle(
         donnees.moyenneAnnuelle,
@@ -80,18 +81,22 @@ class _EcranProductionSolaireState
 
       final puissance = calculerPuissanceCrete(surface);
 
-      if (!mounted) return;
+      final ensoleillement = calculerEnsoleillementAnnuel(
+        donnees.moyenneAnnuelle,
+      );
 
       setState(() {
         _production = production;
         _puissance = puissance;
+        _ensoleillementAnnuel = ensoleillement;
         _chargement = false;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _erreur = 'Impossible de calculer la production. '
+        _erreur =
+            'Impossible de calculer la production. '
             'Veuillez réessayer.';
         _chargement = false;
       });
@@ -113,76 +118,158 @@ class _EcranProductionSolaireState
         _lieuCalcule?.longitude == lieu.longitude;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Production solaire'),
-      ),
+      appBar: AppBar(title: const Text('Production solaire')),
+
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
+
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+
             children: [
-              Text(
-                'Lieu : ${lieu.nom}',
-                style: const TextStyle(fontSize: 22),
+              // Localisation sélectionnée.
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on,
+                        color: Colors.green,
+                        size: 30,
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Lieu sélectionné'),
+
+                            Text(
+                              lieu.nom,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               const SizedBox(height: 20),
 
+              const Text(
+                'Votre installation solaire',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+
+              const SizedBox(height: 12),
+
               TextField(
                 controller: _surfaceController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
+                enabled: !_chargement,
+
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+
                 decoration: const InputDecoration(
-                  labelText: 'Surface des panneaux (m²)',
+                  labelText: 'Surface des panneaux',
+                  suffixText: 'm²',
+                  prefixIcon: Icon(Icons.solar_power),
                   border: OutlineInputBorder(),
                 ),
+
+                onChanged: (valeur) {
+                  setState(() {
+                    _production = null;
+                    _puissance = null;
+                    _ensoleillementAnnuel = null;
+                    _erreur = '';
+                  });
+                },
               ),
 
               const SizedBox(height: 20),
 
               ElevatedButton(
-                onPressed: _chargement
-                    ? null
-                    : () => _calculer(lieu),
+                onPressed: _chargement ? null : () => _calculer(lieu),
+
                 child: const Text('Calculer la production'),
               ),
 
               const SizedBox(height: 20),
 
-              if (_chargement)
-                const Center(
-                  child: CircularProgressIndicator(),
-                ),
+              if (_chargement) const Center(child: CircularProgressIndicator()),
 
               if (_erreur.isNotEmpty)
-                Text(
-                  _erreur,
-                  style: const TextStyle(color: Colors.red),
-                ),
+                Text(_erreur, style: const TextStyle(color: Colors.red)),
 
+              // Résultats de la production solaire.
               if (_production != null && memeLieu)
                 Card(
+                  color: Colors.green.shade50,
+
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.all(20.0),
+
                     child: Column(
                       children: [
-                        Text(
-                          'Puissance : '
-                          '${_puissance!.toStringAsFixed(2)} kWc',
-                          style: const TextStyle(fontSize: 18),
+                        const Icon(
+                          Icons.wb_sunny,
+                          color: Colors.orange,
+                          size: 40,
                         ),
 
-                        const SizedBox(height: 15),
+                        const SizedBox(height: 12),
 
-                        const Text('Production annuelle estimée'),
+                        const Text(
+                          'Production annuelle estimée',
+                          style: TextStyle(fontSize: 16),
+                        ),
+
+                        const SizedBox(height: 8),
 
                         Text(
                           '${_production!.toStringAsFixed(2)} kWh/an',
+                          textAlign: TextAlign.center,
+
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green,
+                          ),
+                        ),
+
+                        const Divider(),
+
+                        const Text('Puissance crête'),
+
+                        Text(
+                          '${_puissance!.toStringAsFixed(2)} kWc',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        const Text('Ensoleillement annuel'),
+
+                        Text(
+                          '${_ensoleillementAnnuel!.toStringAsFixed(2)}'
+                          ' kWh/m²/an',
+
+                          style: const TextStyle(
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -193,10 +280,81 @@ class _EcranProductionSolaireState
 
               const SizedBox(height: 20),
 
-              const Text('Rendement des panneaux : 20 %'),
-              const Text('Ratio de performance : 80 %'),
-              const Text('Hypothèse : surface horizontale'),
-              const Text('Source : NASA POWER'),
+              // Hypothèses utilisées pour le calcul.
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.info_outline),
+
+                          SizedBox(width: 8),
+
+                          Expanded(
+                            child: Text(
+                              'Hypothèses de calcul',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      const Text('Rendement des panneaux : 20 %'),
+
+                      const SizedBox(height: 8),
+
+                      const Text('Ratio de performance : 80 %'),
+
+                      const SizedBox(height: 8),
+
+                      const Text('Panneaux supposés horizontaux.'),
+
+                      const SizedBox(height: 8),
+
+                      const Text('Année de référence : 365 jours.'),
+
+                      const SizedBox(height: 8),
+
+                      const Text(
+                        'La production réelle peut varier selon '
+                        'les conditions météorologiques et '
+                        "l'installation.",
+                      ),
+
+                      const Divider(),
+
+                      const Text(
+                        'Source : NASA POWER',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      const Text('Paramètre : ALLSKY_SFC_SW_DWN'),
+
+                      const Text('Unité NASA : kWh/m²/jour'),
+
+                      const SizedBox(height: 8),
+
+                      const Text(
+                        'Rayonnement solaire reçu sur une '
+                        'surface horizontale en conditions '
+                        'réelles de ciel.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
