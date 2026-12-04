@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'ecrans/rechauffement.dart';
 import 'ecrans/production_solaire.dart';
 import 'ecrans/rentabilite.dart';
 import 'ecrans/feux_foret.dart';
 import 'models/lieu_actuel.dart';
+import 'models/production_solaire_modele.dart';
 
 void main() {
-  runApp(ChangeNotifierProvider(create: (context) => LieuActuel(), child: const MonApp()));
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => LieuActuel(),
+      child: ChangeNotifierProvider(
+        create: (context) => ProductionSolaireModele(),
+        child: const MonApp(),
+      ),
+    ),
+  );
 }
 
 class MonApp extends StatelessWidget {
@@ -32,7 +42,8 @@ class EcranPrincipal extends StatefulWidget {
 class _EcranPrincipalState extends State<EcranPrincipal> {
   int _index = 0;
 
-  final List<Widget> _ecrans = const [ //liste des ecrans à afficher dans l'ordre de la barre de navigation
+  final List<Widget> _ecrans = const [
+    //liste des ecrans à afficher dans l'ordre de la barre de navigation
     EcranRechauffement(),
     EcranProductionSolaire(),
     EcranRentabilite(),
@@ -43,19 +54,23 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _ecrans[_index],
-      bottomNavigationBar: NavigationBar( //barre de navigation en bas
+      bottomNavigationBar: NavigationBar(
+        //barre de navigation en bas
         selectedIndex: _index,
         onDestinationSelected: (int i) {
           setState(() {
             _index = i;
           });
         },
-        destinations: const [ //barre de navigation 1 = ecran 1 de la liste...
+        destinations: const [
+          //barre de navigation 1 = ecran 1 de la liste...
           NavigationDestination(icon: Icon(Icons.thermostat), label: 'Climat'),
           NavigationDestination(icon: Icon(Icons.wb_sunny), label: 'Solaire'),
           NavigationDestination(icon: Icon(Icons.euro), label: 'Rentabilité'),
           NavigationDestination(
-              icon: Icon(Icons.local_fire_department), label: 'Feux'),
+            icon: Icon(Icons.local_fire_department),
+            label: 'Feux',
+          ),
         ],
       ),
     );

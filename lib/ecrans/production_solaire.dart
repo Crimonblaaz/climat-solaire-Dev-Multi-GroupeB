@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/lieu.dart';
 import '../models/lieu_actuel.dart';
 import '../models/ensoleillement.dart';
+import '../models/production_solaire_modele.dart';
 import '../services/nasa_solaire_service.dart';
 import '../calculs/calcul_solaire.dart';
 
@@ -15,9 +16,7 @@ class EcranProductionSolaire extends StatefulWidget {
 }
 
 class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
-  final TextEditingController _surfaceController = TextEditingController(
-    text: '15',
-  );
+  final TextEditingController _surfaceController = TextEditingController();
 
   final NasaSolaireService _service = NasaSolaireService();
 
@@ -30,7 +29,36 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
 
   Lieu? _lieuCalcule;
 
+  @override
+  void initState() {
+    super.initState();
+
+    final modele = Provider.of<ProductionSolaireModele>(context, listen: false);
+
+    final lieu = Provider.of<LieuActuel>(context, listen: false).lieu;
+
+    final memeLieu =
+        modele.lieu?.latitude == lieu.latitude &&
+        modele.lieu?.longitude == lieu.longitude;
+
+    // Restaurer les résultats du précédent calcul.
+    if (memeLieu && modele.surface != null) {
+      _surfaceController.text = modele.surface.toString();
+
+      _production = modele.productionAnnuelle;
+      _puissance = modele.puissanceCrete;
+      _ensoleillementAnnuel = modele.ensoleillementAnnuel;
+      _lieuCalcule = modele.lieu;
+    } else {
+      _surfaceController.text = '15';
+    }
+  }
+
   Future<void> _calculer(Lieu lieu) async {
+    final modele = Provider.of<ProductionSolaireModele>(context, listen: false);
+
+    modele.reinitialiser();
+
     final surface = double.tryParse(
       _surfaceController.text.replaceAll(',', '.'),
     );
@@ -42,6 +70,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
         _puissance = null;
         _ensoleillementAnnuel = null;
       });
+
       return;
     }
 
@@ -60,6 +89,19 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
       );
 
       if (!mounted) return;
+
+      // Vérifier que le lieu n'a pas changé pendant la requête.
+      final lieuActuel = Provider.of<LieuActuel>(context, listen: false).lieu;
+
+      if (lieuActuel.latitude != lieu.latitude ||
+          lieuActuel.longitude != lieu.longitude) {
+        setState(() {
+          _chargement = false;
+          _erreur = 'Le lieu a changé. Relancez le calcul.';
+        });
+
+        return;
+      }
 
       if (donnees.moyenneAnnuelle < 0) {
         throw Exception('Données solaires indisponibles.');
@@ -91,6 +133,15 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
         _ensoleillementAnnuel = ensoleillement;
         _chargement = false;
       });
+
+      // Enregistrer les cinq informations dans Provider.
+      modele.enregistrerProduction(
+        lieu,
+        production,
+        puissance,
+        surface,
+        ensoleillement,
+      );
     } catch (e) {
       if (!mounted) return;
 
@@ -133,6 +184,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
+
                   child: Row(
                     children: [
                       const Icon(
@@ -146,6 +198,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+
                           children: [
                             const Text('Lieu sélectionné'),
 
@@ -189,6 +242,11 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
                 ),
 
                 onChanged: (valeur) {
+                  Provider.of<ProductionSolaireModele>(
+                    context,
+                    listen: false,
+                  ).reinitialiser();
+
                   setState(() {
                     _production = null;
                     _puissance = null;
@@ -214,7 +272,10 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
                 Text(_erreur, style: const TextStyle(color: Colors.red)),
 
               // Résultats de la production solaire.
-              if (_production != null && memeLieu)
+              if (_production != null &&
+                  _puissance != null &&
+                  _ensoleillementAnnuel != null &&
+                  memeLieu)
                 Card(
                   color: Colors.green.shade50,
 
@@ -255,6 +316,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
 
                         Text(
                           '${_puissance!.toStringAsFixed(2)} kWc',
+
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
@@ -299,6 +361,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
                           Expanded(
                             child: Text(
                               'Hypothèses de calcul',
+
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -336,6 +399,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
 
                       const Text(
                         'Source : NASA POWER',
+
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
 
