@@ -53,12 +53,25 @@ class _EcranProductionSolaireState
     });
 
     try {
-      final Ensoleillement donnees =
-          await _service.recupererEnsoleillement(lieu);
+  final Ensoleillement donnees =
+      await _service.recupererEnsoleillement(lieu);
 
-      if (donnees.moyenneAnnuelle < 0) {
-        throw Exception('Données solaires indisponibles.');
-      }
+  // Vérifier que l'écran est toujours actif.
+  if (!mounted) return;
+
+  // Informer l'utilisateur si les données viennent du cache.
+  if (_service.depuisCache) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Données récupérées depuis le cache'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  if (donnees.moyenneAnnuelle < 0) {
+    throw Exception('Données solaires indisponibles.');
+  }
 
       final production = calculerProductionAnnuelle(
         donnees.moyenneAnnuelle,
