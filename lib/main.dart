@@ -1,14 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'ecrans/rechauffement.dart';
 import 'ecrans/production_solaire.dart';
 import 'ecrans/rentabilite.dart';
 import 'ecrans/feux_foret.dart';
+import 'ecrans/favoris.dart';
+
 import 'models/lieu_actuel.dart';
 import 'ecrans/recherche.dart';
+import 'models/production_solaire_modele.dart';
+import 'models/favoris_modele.dart';
 
 void main() {
-  runApp(ChangeNotifierProvider(create: (context) => LieuActuel(), child: const MonApp()));
+  runApp(
+    ChangeNotifierProvider(
+      create: (context) => LieuActuel(),
+
+      child: ChangeNotifierProvider(
+        create: (context) => ProductionSolaireModele(),
+
+        child: ChangeNotifierProvider(
+          create: (context) {
+            final modele = FavorisModele();
+
+            modele.chargerFavoris();
+
+            return modele;
+          },
+
+          child: const MonApp(),
+        ),
+      ),
+    ),
+  );
 }
 
 class MonApp extends StatelessWidget {
@@ -34,7 +59,8 @@ class EcranPrincipal extends StatefulWidget {
 class _EcranPrincipalState extends State<EcranPrincipal> {
   int _index = 0;
 
-  final List<Widget> _ecrans = const [ //liste des ecrans à afficher dans l'ordre de la barre de navigation
+  final List<Widget> _ecrans = const [
+    // Liste des ecrans dans l'ordre de la navigation.
     EcranRechauffement(),
     EcranProductionSolaire(),
     EcranRentabilite(),
@@ -44,7 +70,7 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _ecrans[_index], appBar: AppBar(
+      appBar: AppBar(
         title: Text(Provider.of<LieuActuel>(context).lieu.nom),
         actions: [
           IconButton(
@@ -56,21 +82,94 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
               );
             },
           ),
-        ],
+        ],),
+      // Menu lateral pour acceder aux favoris et a l'accueil.
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+
+          children: [
+            const DrawerHeader(
+              decoration: BoxDecoration(color: Colors.green),
+
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+
+                children: [
+                  Icon(Icons.solar_power, color: Colors.white, size: 48),
+
+                  SizedBox(height: 12),
+
+                  Text(
+                    'Climat et énergie solaire',
+                    textAlign: TextAlign.center,
+
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Acces a l'ecran principal.
+            ListTile(
+              leading: const Icon(Icons.home),
+
+              title: const Text('Accueil'),
+
+              onTap: () {
+                Navigator.pop(context);
+              },
+            ),
+
+            // Acces a l'ecran de gestion des favoris.
+            ListTile(
+              leading: const Icon(Icons.star, color: Colors.orange),
+
+              title: const Text('Mes favoris'),
+
+              onTap: () {
+                // Fermer le menu lateral.
+                Navigator.pop(context);
+
+                // Ouvrir l'ecran des favoris.
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const EcranFavoris()),
+                );
+              },
+            ),
+          ],
+        ),
       ),
-      bottomNavigationBar: NavigationBar( //barre de navigation en bas
+
+      // Affichage de l'ecran selectionne.
+      body: _ecrans[_index],
+
+      // Barre de navigation en bas.
+      bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
+
         onDestinationSelected: (int i) {
           setState(() {
             _index = i;
           });
         },
-        destinations: const [ //barre de navigation 1 = ecran 1 de la liste...
+
+        destinations: const [
           NavigationDestination(icon: Icon(Icons.thermostat), label: 'Climat'),
+
           NavigationDestination(icon: Icon(Icons.wb_sunny), label: 'Solaire'),
+
           NavigationDestination(icon: Icon(Icons.euro), label: 'Rentabilité'),
+
           NavigationDestination(
-              icon: Icon(Icons.local_fire_department), label: 'Feux'),
+            icon: Icon(Icons.local_fire_department),
+            label: 'Feux',
+          ),
         ],
       ),
     );

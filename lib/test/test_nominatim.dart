@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'services/service_nominatim.dart';
+import '../services/service_nominatim.dart';
 
 void main() async { //test de la classe ServiceNominatim pour voir si elle renvoie bien les lieux correspondant à une recherche
   final serviceNominatim = ServiceNominatim();
