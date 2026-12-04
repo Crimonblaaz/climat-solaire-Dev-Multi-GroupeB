@@ -536,3 +536,207 @@ hors connexion avec des données déjà sauvegardées.
 | Changement de surface | Validé |
 
 Bilan : 14 scénarios de rentabilité validés.
+
+
+
+## Gestion des favoris
+
+### Objectif
+
+L'application permet à l'utilisateur d'enregistrer plusieurs
+lieux favoris afin de les retrouver rapidement.
+
+Les favoris sont accessibles depuis le menu hamburger
+(Drawer) de l'application.
+
+### Fonctionnalités
+
+L'utilisateur peut :
+
+- Consulter le lieu actuellement sélectionné.
+- Ajouter ce lieu aux favoris.
+- Consulter la liste des lieux enregistrés.
+- Supprimer un favori.
+- Sélectionner un lieu favori.
+- Retrouver ses favoris après fermeture de l'application.
+- Gérer ses favoris sans connexion Internet.
+
+### Persistance des données
+
+Les favoris sont sauvegardés localement avec SharedPreferences.
+
+Chaque lieu contient trois informations :
+
+- Le nom.
+- La latitude.
+- La longitude.
+
+Chaque objet Lieu est converti en chaîne JSON.
+
+Les chaînes JSON sont enregistrées dans une liste
+avec la méthode setStringList(), sous la clé favoris.
+
+La méthode getStringList() permet de récupérer
+les données sauvegardées.
+
+Les données sont ensuite reconverties en objets Lieu.
+
+### Architecture
+
+| Fichier | Responsabilité |
+|---|---|
+| lib/models/lieu.dart | Représentation d'un lieu |
+| lib/services/favoris_service.dart | Sauvegarde et récupération |
+| lib/models/favoris_modele.dart | Gestion de la liste des favoris |
+| lib/ecrans/favoris.dart | Interface graphique des favoris |
+| lib/main.dart | Intégration de Provider et du Drawer |
+
+### Gestion de l'état avec Provider
+
+La classe FavorisModele utilise ChangeNotifier.
+
+Elle permet de :
+
+- Charger les favoris sauvegardés.
+- Ajouter un favori.
+- Supprimer un favori.
+- Vérifier si un lieu est déjà enregistré.
+- Gérer les états de chargement et les erreurs.
+
+La méthode notifyListeners() permet d'actualiser
+automatiquement l'interface graphique.
+
+### Prévention des doublons
+
+Deux lieux sont considérés comme identiques lorsque
+leurs latitudes et leurs longitudes sont exactement égales.
+
+Cette comparaison évite d'enregistrer plusieurs fois
+le même lieu, même si son nom est différent.
+
+Lorsque le lieu sélectionné est déjà enregistré,
+le bouton d'ajout est désactivé.
+
+### Protection des données
+
+L'ajout et la suppression sont interdits tant que
+le chargement initial des favoris n'a pas réussi.
+
+Cette protection évite d'écraser les données existantes
+en cas d'erreur de récupération.
+
+Les modifications sont réalisées sur une copie de la liste.
+
+La liste principale est actualisée après la réussite
+de la sauvegarde.
+
+En cas d'erreur de chargement, l'utilisateur peut réessayer.
+
+Les données JSON invalides ne sont pas supprimées
+ou réparées automatiquement.
+
+### Partage du lieu sélectionné
+
+Lorsqu'un utilisateur sélectionne un favori,
+la méthode changerLieu() du modèle LieuActuel est appelée.
+
+Le lieu sélectionné est ainsi partagé entre
+les quatre fonctionnalités grâce à Provider.
+
+L'utilisateur n'a pas besoin de saisir une nouvelle fois
+le lieu enregistré.
+
+### Fonctionnement hors connexion
+
+La gestion des favoris ne nécessite aucune requête réseau.
+
+L'ajout, la consultation, la suppression et la sélection
+des favoris peuvent fonctionner sans connexion Internet.
+
+Les fonctionnalités utilisant des API externes restent
+soumises à leurs propres conditions de connexion et de cache.
+
+### Tests automatisés des favoris
+
+| Fichier | Nombre de tests |
+|---|---:|
+| favoris_service_test.dart | 8 |
+| favoris_modele_test.dart | 16 |
+| **Total** | **24** |
+
+Les tests vérifient notamment :
+
+- La sauvegarde et la récupération des favoris.
+- La gestion de plusieurs lieux.
+- La suppression des favoris.
+- La prévention des doublons.
+- Les notifications de ChangeNotifier.
+- La gestion des erreurs de chargement.
+- La protection contre l'écrasement des données.
+
+Le stockage local est simulé avec
+SharedPreferences.setMockInitialValues().
+
+Commande d'exécution :
+
+```bash
+flutter test test/favoris_service_test.dart test/favoris_modele_test.dart
+```
+
+Résultat : 24 tests réussis.
+
+### Tests manuels sur Android
+
+| N° | Scénario | Résultat |
+|---|---|---|
+| 1 | Affichage du bouton hamburger | Validé |
+| 2 | Ouverture du Drawer | Validé |
+| 3 | Accès à l'écran des favoris | Validé |
+| 4 | Affichage d'une liste initialement vide | Validé |
+| 5 | Ajout d'Orléans | Validé |
+| 6 | Prévention des doublons | Validé |
+| 7 | Ajout de Paris | Validé |
+| 8 | Sélection d'un favori | Validé |
+| 9 | Partage du lieu entre les fonctionnalités | Validé |
+| 10 | Suppression d'un favori | Validé |
+| 11 | Persistance après fermeture de l'application | Validé |
+| 12 | Fonctionnement sans Internet | Validé |
+| 13 | Navigation entre les fonctionnalités | Validé |
+| 14 | Vérification de l'interface graphique | Validé |
+
+Bilan : 14 scénarios manuels validés.
+
+## Bilan des fonctionnalités 2 et 3 et des favoris
+
+### Tests automatisés
+
+| Partie | Nombre de tests réussis |
+|---|---:|
+| Production solaire et cache | 23 |
+| Modèle Provider solaire | 5 |
+| Modèle tarifaire | 5 |
+| Service API CRE | 8 |
+| Calculs financiers | 12 |
+| Service des favoris | 8 |
+| Modèle Provider des favoris | 16 |
+| **Total** | **77** |
+
+Commande de vérification :
+
+```bash
+flutter test test/calcul_solaire_test.dart test/ensoleillement_test.dart test/nasa_solaire_service_test.dart test/cache_solaire_service_test.dart test/production_solaire_modele_test.dart test/tarif_electricite_test.dart test/cre_service_test.dart test/calcul_rentabilite_test.dart test/favoris_service_test.dart test/favoris_modele_test.dart
+```
+
+Résultat observé : 77 tests réussis.
+
+### Tests manuels
+
+| Fonctionnalité | Scénarios validés |
+|---|---:|
+| Production solaire | 10 |
+| Rentabilité financière | 14 |
+| Gestion des favoris | 14 |
+| **Total** | **38** |
+
+Les tests manuels ont été réalisés sur un émulateur
+Android 13 (API 33).
