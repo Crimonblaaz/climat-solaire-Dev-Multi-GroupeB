@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../models/ensoleillement.dart';
 import '../models/lieu.dart';
 import 'cache_solaire_service.dart';
@@ -7,7 +9,12 @@ import 'cache_solaire_service.dart';
 class NasaSolaireService {
   final CacheSolaireService _cache = CacheSolaireService();
 
+  final http.Client _client;
+
   bool depuisCache = false;
+
+  // Constructeur permettant d'utiliser un client HTTP simulé.
+  NasaSolaireService({http.Client? client}) : _client = client ?? http.Client();
 
   Future<Ensoleillement> recupererEnsoleillement(Lieu lieu) async {
     depuisCache = false;
@@ -16,22 +23,22 @@ class NasaSolaireService {
     final donneesCache = await _cache.recuperer(lieu);
 
     if (donneesCache != null) {
-  try {
-    final Map<String, dynamic> jsonData = json.decode(donneesCache);
+      try {
+        final Map<String, dynamic> jsonData = json.decode(donneesCache);
 
-    final ensoleillement = Ensoleillement.fromJson(jsonData);
+        final ensoleillement = Ensoleillement.fromJson(jsonData);
 
-    if (ensoleillement.moyenneAnnuelle < 0) {
-      throw Exception('Données du cache invalides.');
+        if (ensoleillement.moyenneAnnuelle < 0) {
+          throw Exception('Données du cache invalides.');
+        }
+
+        depuisCache = true;
+
+        return ensoleillement;
+      } catch (e) {
+        await _cache.supprimer(lieu);
+      }
     }
-
-    depuisCache = true;
-
-    return ensoleillement;
-  } catch (e) {
-    await _cache.supprimer(lieu);
-  }
-}
 
     // 2. Construire l'URL de l'API NASA POWER.
     final url =
@@ -43,7 +50,7 @@ class NasaSolaireService {
         '&format=JSON';
 
     // 3. Interroger l'API.
-    final response = await http.get(Uri.parse(url));
+    final response = await _client.get(Uri.parse(url));
 
     if (response.statusCode == 200) {
       final Map<String, dynamic> jsonData = json.decode(response.body);
@@ -65,5 +72,10 @@ class NasaSolaireService {
         '${response.statusCode}',
       );
     }
+  }
+
+  // Libérer les ressources du client HTTP.
+  void fermer() {
+    _client.close();
   }
 }

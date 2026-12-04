@@ -106,6 +106,7 @@ class _EcranProductionSolaireState extends State<EcranProductionSolaire> {
   @override
   void dispose() {
     _surfaceController.dispose();
+    _service.fermer();
     super.dispose();
   }
 
