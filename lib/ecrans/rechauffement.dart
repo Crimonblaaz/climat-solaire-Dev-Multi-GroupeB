@@ -19,6 +19,7 @@ class _EcranRechauffementState extends State<EcranRechauffement> {
   String? _erreur;
   double? _ecart;
   Lieu? _lieuPrecedent;
+  final ServiceNasaPower _service = ServiceNasaPower();
 
   @override
   void didChangeDependencies() { //méthode appelée lorsque les dépendances de l'état changent par exemple lorsque le lieu actuel change
@@ -36,13 +37,22 @@ class _EcranRechauffementState extends State<EcranRechauffement> {
       _erreur = null;
     });
     try {
-      final liste = await ServiceNasaPower().temperaturesAnnuelles(lieu);
+      final liste = await _service.temperaturesAnnuelles(lieu);
       final ecart = ecartDixAnnees(liste);
       setState(() {
         _resultats = liste;
         _ecart = ecart;
         _chargement = false;
+
       });
+      if (_service.depuisCache && mounted) { // mounted verifie que l'écran existe toujours avant d'afficher le SnackBar
+        ScaffoldMessenger.of(context).showSnackBar( // SnackBar pour informer que les données proviennent du cache
+          const SnackBar(
+            content: Text('Donnees issues du cache'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
     } catch(e){
       setState(() {
         _erreur = 'Impossible de charger les donnees !';
@@ -84,10 +94,14 @@ class _EcranRechauffementState extends State<EcranRechauffement> {
       itemCount: _resultats.length,
       itemBuilder: (context, i) {
         return Card(
-          child: Center(child: Text('${_resultats[i].annee}\n${_resultats[i].temperature.toStringAsFixed(1)} °C')),
+          child: Center(child: Text('${_resultats[i].annee}\n${_resultats[i].temperature.toStringAsFixed(1)} °C')), 
         );
+        
       }, 
-    ))])
+    )), const Padding(
+          padding: EdgeInsets.all(8),
+          child: Text('Source : NASA POWER'),)])
       ;
+      
   }
 }
