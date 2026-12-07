@@ -1,5 +1,5 @@
-import '../models/lieu.dart';
-import '../services/service_nasa_power.dart';
+import '../lib/models/lieu.dart';
+import '../lib/services/service_nasa_power.dart';
 
 void main() async {
   final orleans = Lieu(nom: 'Orleans', latitude: 47.9028, longitude: 1.9093);
