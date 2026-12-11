@@ -11,6 +11,7 @@ import 'models/lieu_actuel.dart';
 import 'ecrans/recherche.dart';
 import 'models/production_solaire_modele.dart';
 import 'models/favoris_modele.dart';
+import 'ecrans/carte.dart';
 
 void main() {
   runApp(
@@ -82,6 +83,15 @@ class _EcranPrincipalState extends State<EcranPrincipal> {
               );
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.map),
+            onPressed: () {
+            Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const EcranCarte()),
+          );
+        },
+        ),
         ],),
       // Menu lateral pour acceder aux favoris et a l'accueil.
       drawer: Drawer(
