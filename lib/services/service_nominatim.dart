@@ -4,6 +4,10 @@ import '../models/lieu.dart';
 
 
 class ServiceNominatim { // Classe pour interagir avec l'API Nominatim 
+  final http.Client _client; 
+  ServiceNominatim({http.Client? client}) : _client = client ?? http.Client(); 
+
+
   Future<List<Lieu>> chercherLieux(String texte) async { //cherche des lieux en fonction du texte fourni
     final adresse = Uri.https('nominatim.openstreetmap.org', '/search', { //construction de l'URL pour la requête
       'q': texte,
@@ -11,7 +15,7 @@ class ServiceNominatim { // Classe pour interagir avec l'API Nominatim
       'limit': '5', //limite le nombre de résultats à 5
     });
 
-    final reponse = await http.get(adresse, headers: { //recupération de la réponse de Nominatim
+    final reponse = await _client.get(adresse, headers: { //recupération de la réponse de Nominatim
       'User-Agent': 'ClimatSolaire/1.0'});
   
 
