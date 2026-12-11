@@ -21,7 +21,7 @@ La clé est gardée sur l'appareil uniquement, jamais dans le dépôt.
 - Icône carte : appui long sur la carte.
 - Menu : lieux favoris, gardés sur l'appareil.
 
-Quand le lieu change, tous les onglets se mettent à jour.
+Quand le lieu change, tous les onglets se mettent à jour. Au démarrage, le lieu par défaut est Orléans.
 
 ## API utilisées
 
@@ -36,9 +36,9 @@ Quand le lieu change, tous les onglets se mettent à jour.
 
 ## Hypothèses de calcul
 
-**Climat.** On utilise la moyenne annuelle de NASA POWER (le mois 13). La valeur `-999.0` veut dire donnée manquante : l'année est ignorée. L'écart de réchauffement compare la moyenne des 10 dernières années à celle des 10 premières (au moins 20 années).
+**Climat.** On utilise la moyenne annuelle de NASA POWER (le mois 13). La valeur `-999.0` veut dire donnée manquante : l'année est ignorée. L'écart de réchauffement compare la moyenne des 10 dernières années à celle des 10 premières (au moins 20 années). On a choisi cette mesure parce qu'elle est simple et qu'elle lisse les variations d'une année à l'autre.
 
-**Solaire.** Rendement des panneaux 20 %, ratio de performance 80 %, inclinaison 0°, 365 jours.
+**Solaire.** Rendement des panneaux 20 %, ratio de performance 80 % (les 20 % restants sont les pertes), inclinaison 0°, 365 jours.
 - Ensoleillement annuel = moyenne journalière × 365
 - Puissance crête (kWc) = surface × 0,20
 - Production annuelle = ensoleillement × puissance crête × 0,8
