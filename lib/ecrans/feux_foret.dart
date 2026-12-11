@@ -6,6 +6,7 @@ import '../models/feu.dart';
 import '../models/lieu.dart';
 import '../models/lieu_actuel.dart';
 import '../services/service_firms.dart';
+import '../widgets/carte_feux.dart';
 
 class EcranFeuxForet extends StatefulWidget {
   const EcranFeuxForet({super.key});
@@ -103,7 +104,7 @@ class _EcranFeuxForetState extends State<EcranFeuxForet> {
         Expanded(child: _contenu()),
         const Padding(
           padding: EdgeInsets.all(8),
-          child: Text('Source : NASA FIRMS (MODIS)'),
+          child: Text('Source : NASA FIRMS (MODIS) - Carte : © OpenStreetMap')
         ),
       ],
     );
@@ -137,15 +138,26 @@ class _EcranFeuxForetState extends State<EcranFeuxForet> {
     if (_feux.isEmpty) {
       return const Center(child: Text('Aucune detection sur cette periode.'));
     }
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return Column(
       children: [
-        Text('Nombre de detections : ${_feux.length}'),
-        Text('Jour le plus actif : ${jourLePlusActif(_feux) ?? 'N/A'}'),
-        Text('Feu le plus intense : ${feuLePlusIntense(_feux)?.frp ?? 'N/A'}'),
-        const SizedBox(height: 12),
-        const Text( 
-            'Attention : une detection satellite n\'est pas forcement un incendie.'),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Nombre de detections : ${_feux.length}'),
+              // garde ici tes deux Text (jour le plus actif, feu le plus intense)
+            ],
+          ),
+        ),
+        Expanded(
+          child: CarteFeux(lieu: _lieuPrecedent!, feux: _feux),
+        ),
+        const Padding(
+          padding: EdgeInsets.all(8),
+          child: Text(
+              'Attention : une detection satellite n\'est pas forcement un incendie.'),
+        ),
       ],
     );
   }
